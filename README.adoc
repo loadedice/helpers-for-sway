@@ -7,7 +7,8 @@ window manager] (forked from https://github.com/vivien/helpers-for-i3[vivien/hel
 
 == Install
 
-Simply clone this repository and add it to your PATH (requires Python 3 and `i3ipc`).
+Simply clone this repository and add it to your PATH (requires Python 3 and `i3ipc`),
+or build it with Nix (`nix build` / `pkgs.callPackage ./package.nix { }`).
 
 == Scripts
 

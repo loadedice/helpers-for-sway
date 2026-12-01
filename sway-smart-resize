@@ -5,61 +5,110 @@
 # Licensed under the terms of the GNU GPL v3, or any later version.
 #
 # Resize the focused window depending on its position in the layout
-# Example: bindsym Left exec sway-smart-resize "Left"
+# Example: bindsym Left exec sway-smart-resize left
 
 import sys
-import i3ipc
 
 DEFAULT_INCREMENT = "10 px or 10 ppt"
+USAGE = "usage: sway-smart-resize <left|right|up|down> [increment]"
 
-if len(sys.argv) < 2:
-    sys.exit(-1)
-key = sys.argv[1].lower()
+OPPOSITE = {
+    "left": "right",
+    "right": "left",
+    "up": "down",
+    "down": "up",
+}
 
-if len(sys.argv) == 3:
-    inc = sys.argv[2]
-else:
-    inc = DEFAULT_INCREMENT
-
-def is_at_top_edge(focused):
-    workspace = focused.workspace()
-    return focused.rect.y - focused.deco_rect.height == workspace.rect.y
-
-def is_at_bottom_edge(focused):
-    workspace = focused.workspace()
-    return focused.rect.y + focused.rect.height == workspace.rect.y + workspace.rect.height
-
-def is_at_left_edge(focused):
-    workspace = focused.workspace()
-    return focused.rect.x == workspace.rect.x
-
-def is_at_right_edge(focused):
-    workspace = focused.workspace()
-    return focused.rect.x + focused.rect.width == workspace.rect.x + workspace.rect.width
+FLOATING_CMD = {
+    "left": "resize shrink width",
+    "right": "resize grow width",
+    "up": "resize shrink height",
+    "down": "resize grow height",
+}
 
 
-i3 = i3ipc.Connection()
-focused = i3.get_tree().find_focused()
+def is_fullscreen(node):
+    while node is not None and node.type != "workspace":
+        if getattr(node, "fullscreen_mode", 0):
+            return True
+        node = node.parent
+    return False
 
-if key == "up":
-    if is_at_top_edge(focused):
-        i3.command("resize shrink down %s" % (inc))
-    else:
-        i3.command("resize grow up %s" % (inc))
-elif key == "down":
-    if is_at_bottom_edge(focused):
-        i3.command("resize shrink up %s" % (inc))
-    else:
-        i3.command("resize grow down %s" % (inc))
-elif key == "right":
-    if is_at_right_edge(focused):
-        i3.command("resize shrink left %s" % (inc))
-    else:
-        i3.command("resize grow right %s" % (inc))
-elif key == "left":
-    if is_at_left_edge(focused):
-        i3.command("resize shrink right %s" % (inc))
-    else:
-        i3.command("resize grow left %s" % (inc))
-else:
-    sys.exit(-1)
+
+def is_floating(node):
+    while node is not None and node.type != "workspace":
+        if node.type == "floating_con" or getattr(node, "floating", None) in (
+            "user_on",
+            "auto_on",
+        ):
+            return True
+        node = node.parent
+    return False
+
+
+def has_neighbor(node, direction):
+    want_layout = "splith" if direction in ("left", "right") else "splitv"
+    while node is not None and node.type != "workspace":
+        parent = node.parent
+        if parent is not None and parent.layout == want_layout and node in parent.nodes:
+            idx = parent.nodes.index(node)
+            if direction in ("left", "up") and idx > 0:
+                return True
+            if direction in ("right", "down") and idx < len(parent.nodes) - 1:
+                return True
+        node = parent
+    return False
+
+
+def choose_resize_command(focused, direction, inc=DEFAULT_INCREMENT):
+    direction = direction.lower()
+    if focused is None or focused.type in ("root", "output", "workspace"):
+        return None
+    if is_fullscreen(focused):
+        return None
+    if is_floating(focused):
+        return f"{FLOATING_CMD[direction]} {inc}"
+    if has_neighbor(focused, direction):
+        return f"resize grow {direction} {inc}"
+    if has_neighbor(focused, OPPOSITE[direction]):
+        return f"resize shrink {OPPOSITE[direction]} {inc}"
+    return None
+
+
+def parse_args(argv):
+    if any(arg in ("-h", "--help") for arg in argv):
+        return None, None
+    if len(argv) not in (1, 2):
+        raise ValueError(USAGE)
+    direction = argv[0].lower()
+    if direction not in OPPOSITE:
+        raise ValueError(f"invalid direction: {argv[0]}\n{USAGE}")
+    inc = argv[1] if len(argv) == 2 else DEFAULT_INCREMENT
+    if not inc.strip():
+        raise ValueError(f"invalid increment\n{USAGE}")
+    return direction, inc
+
+
+def main(argv=None):
+    try:
+        direction, inc = parse_args(sys.argv[1:] if argv is None else argv)
+    except ValueError as err:
+        print(err, file=sys.stderr)
+        return 2
+
+    if direction is None:
+        print(USAGE)
+        return 0
+
+    import i3ipc
+
+    sway = i3ipc.Connection()
+    focused = sway.get_tree().find_focused()
+    cmd = choose_resize_command(focused, direction, inc)
+    if cmd is not None:
+        sway.command(cmd)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

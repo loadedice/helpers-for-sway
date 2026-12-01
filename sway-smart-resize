@@ -1,11 +1,11 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 #
 # Copyright 2016 Damien Riegel <damien.riegel@gmail.com>
 #
 # Licensed under the terms of the GNU GPL v3, or any later version.
 #
 # Resize the focused window depending on its position in the layout
-# Example: bindsym Left exec i3-smart-resize "Left"
+# Example: bindsym Left exec sway-smart-resize "Left"
 
 import sys
 import i3ipc

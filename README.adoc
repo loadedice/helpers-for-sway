@@ -1,41 +1,39 @@
-= Helpers for i3
-:author: Vivien Didelot
-:email: vivien@didelot.org
+= Helpers for Sway
 :lang: en
 
 
-Bench of handy scripts making your life easier within the http://i3wm.org/[i3 
-window manager].
+Handy script making your life easier within the https://swaywm.org/[Sway
+window manager] (forked from https://github.com/vivien/helpers-for-i3[vivien/helpers-for-i3]).
 
 == Install
 
-Simply clone this repository and add it to your PATH.
+Simply clone this repository and add it to your PATH (requires Python 3 and `i3ipc`).
 
 == Scripts
 
-=== i3-smart-resize
+=== sway-smart-resize
 
 This script allows to resize a window depending on its position in the layout.
-For instance, the default i3 bindings in "resize" mode will bind the arrow up
+For instance, the default Sway bindings in "resize" mode will bind the arrow up
 key to "shrink height" no matter where the window is, but it only makes sense
 when the window is at the top edge, much less so when it is in the bottom edge.
 With this script, pressing up will shrink window's height when it is at the top,
 grow it when it is at the bottom; making the keys more natural.
 
-Usage: i3-smart-resize <direction> [increment]
+Usage: sway-smart-resize <direction> [increment]
 
 - direction: "Left", "Right", "Up", or "Down", case insensitive
 - increment: string passed as is to the resize command, default to "10 px or
-  10ppt"
+  10 ppt"
 
-Binding example for your i3 config:
+Binding example for your Sway config:
 
 ----
 mode "resize" {
-        bindsym Left exec i3-smart-resize "Left" "1 px or 1 ppt"
-        bindsym Right exec i3-smart-resize "Right" "1 px or 1 ppt"
-        bindsym Up exec i3-smart-resize "Up" "1 px or 1 ppt"
-        bindsym Down exec i3-smart-resize "Down" "1 px or 1 ppt"
+        bindsym Left exec sway-smart-resize left "3 px or 3 ppt"
+        bindsym Right exec sway-smart-resize right "3 px or 3 ppt"
+        bindsym Up exec sway-smart-resize up "3 px or 3 ppt"
+        bindsym Down exec sway-smart-resize down "3 px or 3 ppt"
 
         # back to normal: Enter or Escape
         bindsym Return mode "default"
@@ -46,7 +44,8 @@ mode "resize" {
 == Copyright
 
 Copyright (C) 2016 Vivien Didelot <vivien@didelot.org>
+Copyright (C) 2016 Damien Riegel <damien.riegel@gmail.com>
 
-These scripts are distributed under the terms of the GNU General Public License 
-as published by the Free Software Foundation; either version 3 of the License, 
+This script is distributed under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 3 of the License,
 or (at your option) any later version.
